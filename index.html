@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Case Creator & Opener</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181a20;
+      --surface-hover: #232730;
+      --border: #2a2f3a;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --card-size: 110px;
+      --gap: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    h1 { font-size: 2rem; margin-bottom: 8px; background: linear-gradient(135deg, #6366f1, #8b5cf6); -webkit-background-clip: text; color: transparent; }
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    /* Панель управления */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .panel h2 { font-size: 1.1rem; margin-bottom: 16px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 18px; }
+    .control-group label { display: block; margin-bottom: 6px; color: var(--text-muted); font-size: 0.9rem; }
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    button {
+      background: var(--accent);
+      color: white;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:active { transform: scale(0.98); }
+    button.secondary { background: var(--surface-hover); border: 1px solid var(--border); }
+    button.danger { background: var(--danger); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .case-selector { display: flex; gap: 8px; margin-bottom: 16px; }
+    .case-selector select { flex: 1; }
+
+    .item-list { max-height: 300px; overflow-y: auto; margin-bottom: 12px; }
+    .item-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg);
+      padding: 8px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+    .item-row input[type="color"] { width: 32px; height: 32px; padding: 2px; cursor: pointer; }
+    .item-row button { width: auto; padding: 6px 10px; font-size: 1.1rem; }
+
+    /* Зона открытия */
+    .opener-area { display: flex; flex-direction: column; gap: 20px; }
+    .reel-wrapper {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .reel-wrapper::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 2px; height: 100%;
+      background: var(--accent);
+      opacity: 0.7;
+      z-index: 2;
+    }
+    .reel-container {
+      overflow: hidden;
+      width: 100%;
+      height: 140px;
+      position: relative;
+    }
+    .reel {
+      display: flex;
+      gap: var(--gap);
+      padding: 10px 50%;
+      will-change: transform;
+    }
+    .card {
+      min-width: var(--card-size);
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      user-select: none;
+    }
+    .open-btn {
+      padding: 14px;
+      font-size: 1.1rem;
+      margin-top: 10px;
+    }
+    .result-modal {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .result-box {
+      background: var(--surface);
+      padding: 30px;
+      border-radius: 16px;
+      text-align: center;
+      max-width: 320px;
+      border: 2px solid var(--accent);
+      animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .result-box h3 { margin-bottom: 10px; color: var(--text-muted); }
+    .result-box .item-display {
+      width: 140px; height: 140px;
+      border-radius: 12px;
+      margin: 15px auto;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; font-weight: bold;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    }
+    .result-box button { margin-top: 15px; width: auto; }
+    @keyframes pop {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .hint { font-size: 0.85rem; color: var(--text-muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>🎁 Case Creator</h1>
+      <p style="color:var(--text-muted)">Создавайте кейсы, настраивайте шансы и открывайте с анимацией</p>
+    </header>
+
+    <div class="layout">
+      <aside class="panel">
+        <h2>⚙️ Управление</h2>
+        
+        <div class="control-group">
+          <label>Кейсы</label>
+          <div class="case-selector">
+            <select id="caseSelect"></select>
+            <button id="newCaseBtn" class="secondary">+</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>Предметы в кейсе</label>
+          <div class="item-list" id="itemList"></div>
+          <button id="addItemBtn" class="secondary">+ Добавить предмет</button>
+        </div>
+
+        <div class="control-group">
+          <label>Длительность анимации: <span id="durVal">3.0</span> сек</label>
+          <input type="range" id="durationSlider" min="0" max="5" step="0.1" value="3">
+          <div class="hint">0 сек = мгновенно • 5 сек = медленно</div>
+        </div>
+
+        <button id="deleteCaseBtn" class="danger">🗑 Удалить текущий кейс</button>
+      </aside>
+
+      <section class="panel opener-area">
+        <h2>🎰 Открытие кейса</h2>
+        <div class="reel-wrapper">
+          <div class="reel-container" id="reelContainer">
+            <div class="reel" id="reel">
+              <!-- Карточки генерируются JS -->
+            </div>
+          </div>
+        </div>
+        <button id="openBtn" class="open-btn">Открыть кейс</button>
+        <div id="statusText" style="text-align:center; color:var(--text-muted); min-height:20px;"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="result-modal" id="resultModal">
+    <div class="result-box">
+      <h3>Выпал предмет:</h3>
+      <div class="item-display" id="resultItem"></div>
+      <button onclick="closeResult()">Забрать</button>
+    </div>
+  </div>
+
+  <script>
+    // Состояние приложения
+    const state = {
+      cases: {
+        'Стартовый кейс': {
+          duration: 3.0,
+          items: [
+            { name: 'Обычный предмет', chance: 60, color: '#64748b' },
+            { name: 'Редкий предмет', chance: 25, color: '#3b82f6' },
+            { name: 'Эпический предмет', chance: 10, color: '#8b5cf6' },
+            { name: 'Легендарный предмет', chance: 5, color: '#f59e0b' }
+          ]
+        }
+      },
+      currentCase: 'Стартовый кейс',
+      isOpening: false
+    };
+
+    // DOM элементы
+    const els = {
+      caseSelect: document.getElementById('caseSelect'),
+      itemList: document.getElementById('itemList'),
+      durationSlider: document.getElementById('durationSlider'),
+      durVal: document.getElementById('durVal'),
+      reel: document.getElementById('reel'),
+      reelContainer: document.getElementById('reelContainer'),
+      openBtn: document.getElementById('openBtn'),
+      newCaseBtn: document.getElementById('newCaseBtn'),
+      addItemBtn: document.getElementById('addItemBtn'),
+      deleteCaseBtn: document.getElementById('deleteCaseBtn'),
+      resultModal: document.getElementById('resultModal'),
+      resultItem: document.getElementById('resultItem'),
+      statusText: document.getElementById('statusText')
+    };
+
+    // Инициализация
+    function init() {
+      renderCaseSelector();
+      renderItems();
+      updateDuration();
+      resetReel();
+      bindEvents();
+    }
+
+    function bindEvents() {
+      els.caseSelect.addEventListener('change', e => switchCase(e.target.value));
+      els.newCaseBtn.addEventListener('click', createCase);
+      els.addItemBtn.addEventListener('click', addItem);
+      els.deleteCaseBtn.addEventListener('click', deleteCase);
+      els.durationSlider.addEventListener('input', e => updateDuration(e.target.value));
+      els.openBtn.addEventListener('click', openCase);
+    }
+
+    // Рендер селектора кейсов
+    function renderCaseSelector() {
+      els.caseSelect.innerHTML = '';
+      Object.keys(state.cases).forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        if (name === state.currentCase) opt.selected = true;
+        els.caseSelect.appendChild(opt);
+      });
+    }
+
+    // Рендер списка предметов
+    function renderItems() {
+      const items = state.cases[state.currentCase].items;
+      els.itemList.innerHTML = '';
+      if (items.length === 0) {
+        els.itemList.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:10px;">Нет предметов</div>';
+        return;
+      }
+      items.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML = `
+          <input type="text" value="${item.name}" data-idx="${idx}" data-field="name" placeholder="Название">
+          <input type="number" value="${item.chance}" data-idx="${idx}" data-field="chance" min="0" step="0.1" placeholder="Шанс">
+          <input type="color" value="${item.color}" data-idx="${idx}" data-field="color">
+          <button class="danger" onclick="removeItem(${idx})">×</button>
+        `;
+        els.itemList.appendChild(row);
+      });
+
+      // Делегирование событий для инпутов
+      els.itemList.querySelectorAll('input').forEach(input => {
+        input.addEventListener('input', e => {
+          const idx = parseInt(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          state.cases[state.currentCase].items[idx][field] = field === 'chance' ? parseFloat(e.target.value) || 0 : e.target.value;
+        });
+      });
+    }
+
+    // Управление кейсами
+    function switchCase(name) {
+      state.currentCase = name;
+      els.durationSlider.value = state.cases[name].duration;
+      updateDuration(els.durationSlider.value);
+      renderItems();
+      resetReel();
+      els.statusText.textContent = '';
+    }
+
+    function createCase() {
+      const name = prompt('Название нового кейса:');
+      if (!name || name.trim() === '') return;
+      if (state.cases[name]) return alert('Кейс с таким именем уже существует');
+      state.cases[name] = { duration: 3.0, items: [] };
+      renderCaseSelector();
+      switchCase(name);
+    }
+
+    function deleteCase() {
+      const keys = Object.keys(state.cases);
+      if (keys.length <= 1) return alert('Нельзя удалить последний кейс');
+      if (!confirm('Удалить текущий кейс?')) return;
+      delete state.cases[state.currentCase];
+      state.currentCase = keys.find(k => k !== state.currentCase) || keys[0];
+      renderCaseSelector();
+      switchCase(state.currentCase);
+    }
+
+    // Управление предметами
+    function addItem() {
+      state.cases[state.currentCase].items.push({ name: `Предмет ${state.cases[state.currentCase].items.length + 1}`, chance: 10, color: '#64748b' });
+      renderItems();
+    }
+
+    function removeItem(idx) {
+      state.cases[state.currentCase].items.splice(idx, 1);
+      renderItems();
+    }
+
+    function updateDuration(val) {
+      const v = parseFloat(val);
+      state.cases[state.currentCase].duration = v;
+      els.durVal.textContent = v.toFixed(1);
+      els.durationSlider.value = v;
+    }
+
+    // Анимация открытия
+    function openCase() {
+      if (state.isOpening) return;
+      const currentData = state.cases[state.currentCase];
+      if (currentData.items.length === 0) return alert('Добавьте хотя бы один предмет');
+      
+      const totalWeight = currentData.items.reduce((s, i) => s + (i.chance || 0), 0);
+      if (totalWeight <= 0) return alert('Сумма шансов должна быть больше 0');
+
+      state.isOpening = true;
+      els.openBtn.disabled = true;
+      els.statusText.textContent = 'Крутится...';
+
+      // Взвешенный выбор победителя
+      let rand = Math.random() * totalWeight;
+      let winner = currentData.items[0];
+      for (const item of currentData.items) {
+        rand -= item.chance || 0;
+        if (rand <= 0) { winner = item; break; }
+      }
+
+      // Генерация ленты
+      const CARD_WIDTH = 110;
+      const GAP = 12;
+      const STEP = CARD_WIDTH + GAP;
+      const TOTAL_ITEMS = 60;
+      const WIN_INDEX = 50;
+
+      const reelItems = [];
+      for (let i = 0; i < TOTAL_ITEMS; i++) {
+        if (i === WIN_INDEX) reelItems.push(winner);
+        else reelItems.push(currentData.items[Math.floor(Math.random() * currentData.items.length)]);
+      }
+
+      // Рендер ленты
+      els.reel.innerHTML = '';
+      reelItems.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.backgroundColor = item.color;
+        card.textContent = item.name;
+        els.reel.appendChild(card);
+      });
+
+      // Сброс позиции
+      els.reel.style.transition = 'none';
+      els.reel.style.transform = 'translateX(0px)';
+      els.reel.offsetHeight; // принудительный reflow
+
+      const duration = currentData.duration;
+      if (duration === 0) {
+        showResult(winner);
+        return;
+      }
+
+      // Расчёт смещения (центрирование победителя)
+      const containerWidth = els.reelContainer.offsetWidth;
+      const offset = (WIN_INDEX * STEP) - (containerWidth / 2) + (CARD_WIDTH / 2);
+
+      // Запуск анимации
+      els.reel.style.transition = `transform ${duration}s cubic-bezier(0.15, 0.85, 0.25, 1)`;
+      els.reel.style.transform = `translateX(-${offset}px)`;
+
+      setTimeout(() => {
+        showResult(winner);
+      }, duration * 1000);
+    }
+
+    function showResult(winner) {
+      els.resultItem.style.backgroundColor = winner.color;
+      els.resultItem.textContent = winner.name;
+      els.resultModal.style.display = 'flex';
+      state.isOpening = false;
+      els.openBtn.disabled = false;
+      els.statusText.textContent = '';
+    }
+
+    window.closeResult = function() {
+      els.resultModal.style.display = 'none';
+    };
+
+    function resetReel() {
+      els.reel.style.transition = 'none';
+      els.reel.style.transform = 'translateX(0px)';
+      els.reel.innerHTML = `
+        <div class="card" style="background:#2a2f3a;color:#94a3b8">🎁</div>
+        <div class="card" style="background:#2a2f3a;color:#94a3b8">Нажмите<br>Открыть</div>
+        <div class="card" style="background:#2a2f3a;color:#94a3b8">🎁</div>
+      `;
+    }
+
+    // Запуск
+    init();
+  </script>
+</body>
+</html>
